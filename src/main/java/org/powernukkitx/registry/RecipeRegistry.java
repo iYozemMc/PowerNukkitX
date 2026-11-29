@@ -496,11 +496,7 @@ public class RecipeRegistry implements IRegistry<String, Recipe, Recipe> {
         if (isLoad.getAndSet(true)) return;
         log.info("Loading recipes...");
         this.loadRecipes();
-        if (pktBytes != null) {
-            ByteBuf buf = Unpooled.wrappedBuffer(pktBytes);
-            setCraftingPacket(buf);
-            buf.release(); // setCraftingPacket retains it; release the initial reference
-        } else this.rebuildPacket();
+        this.rebuildPacket();
         log.info("Loaded {} recipes.", getRecipeCount());
     }
 
