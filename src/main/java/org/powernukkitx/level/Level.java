@@ -510,6 +510,10 @@ public class Level implements Metadatable, LiquidUpdateAccess {
     /// antiXray system
     private AntiXraySystem antiXraySystem;
     private GameplaySettings gameplaySettings;
+    private static final int MAX_XP_ORBS_SPAWNS_PER_TICK = 32;
+    private static final double XP_ORB_DROP_MERGE_RADIUS = 1.0;
+    private int xpOrbSpawnTick = -1;
+    private int xpOrbSpawnsThisTick;
     /** Chunk hashes covered by ticking areas of this level; rebuilt when the ticking-area version changes. */
     private LongOpenHashSet tickingAreaChunkHashes;
     /** Resolved chunk set for tick-all mode ({@code chunksPerTicks < 0}); see tickAllChunksCached. */
@@ -4925,8 +4929,20 @@ public class Level implements Metadatable, LiquidUpdateAccess {
         if (!gameplaySettings.enableXpOrbs()) {
             return Collections.emptyList();
         }
+        if (exp <= 0) {
+            return Collections.emptyList();
+        }
+        EntityXpOrb nearby = this.findMergeableXpOrb(source);
+        if (nearby != null && nearby.tryMerge(exp)) {
+            return List.of(nearby);
+        }
+        int tick = this.getTick();
+        if (tick != this.xpOrbSpawnTick) {
+            this.xpOrbSpawnTick = tick;
+            this.xpOrbSpawnsThisTick = 0;
+        }
         Random rand = ThreadLocalRandom.current();
-        List<Integer> drops = EntityXpOrb.splitIntoOrbSizes(exp);
+        List<Integer> drops = this.xpOrbSpawnsThisTick >= MAX_XP_ORBS_SPAWNS_PER_TICK ? List.of(exp) : EntityXpOrb.splitIntoOrbSizes(exp);
         List<EntityXpOrb> entities = new ArrayList<>(drops.size());
         for (int split : drops) {
             CompoundTag nbt = Entity.getDefaultNBT(source, motion == null ? new Vector3(
@@ -4942,9 +4958,27 @@ public class Level implements Metadatable, LiquidUpdateAccess {
             if (entity != null) {
                 entities.add(entity);
                 entity.spawnToAll();
+                this.xpOrbSpawnsThisTick++;
             }
         }
         return entities;
+    }
+
+    private EntityXpOrb findMergeableXpOrb(Vector3 source) {
+        AxisAlignedBB bb = new SimpleAxisAlignedBB(source.x - XP_ORB_DROP_MERGE_RADIUS, source.y - XP_ORB_DROP_MERGE_RADIUS, source.z - XP_ORB_DROP_MERGE_RADIUS, source.x + XP_ORB_DROP_MERGE_RADIUS, source.y + XP_ORB_DROP_MERGE_RADIUS, source.z + XP_ORB_DROP_MERGE_RADIUS);
+        EntityXpOrb closest = null;
+        double closestDistance = Double.MAX_VALUE;
+        for (Entity entity : this.getNearbyEntitiesSafe(bb)) {
+            if (entity instanceof EntityXpOrb orb && !orb.closed && orb.isAlive()) {
+                double distance = orb.distanceSquared(source);
+                if (distance < closestDistance) {
+                    closest = orb;
+                    closestDistance = distance;
+                }
+            }
+        }
+
+        return closest;
     }
 
     public void resyncBlocksFor(@NotNull Player player, @NotNull Block... blocks) {

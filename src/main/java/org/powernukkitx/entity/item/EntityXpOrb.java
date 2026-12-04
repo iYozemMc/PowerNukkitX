@@ -158,15 +158,10 @@ public class EntityXpOrb extends Entity {
         if (this.isAlive()) {
 
             if (this.age % VANILLA_MERGE_INTERVAL == 0) {
-                for (Entity entity : this.level.getNearbyEntities(this.getBoundingBox().grow(0.5, 0.5, 0.5), this)) {
-                    if (!(entity instanceof EntityXpOrb orb) || !orb.isAlive()) continue;
-
-                    long mergedExp = (long) this.exp + orb.exp;
-                    if (mergedExp > Integer.MAX_VALUE) continue;
-
+                for (Entity entity : this.level.getNearbyEntitiesSafe(this.getBoundingBox().grow(0.5, 0.5, 0.5), this)) {
+                    if (!(entity instanceof EntityXpOrb orb) || orb.closed || !orb.isAlive()) continue;
+                    if (!this.tryMerge(orb.exp)) continue;
                     this.age = Math.min(this.age, orb.age);
-                    this.setExp((int) mergedExp);
-
                     orb.close();
                 }
             }
@@ -260,6 +255,18 @@ public class EntityXpOrb extends Entity {
     @Override
     public boolean canCollideWith(Entity entity) {
         return false;
+    }
+
+    public boolean tryMerge(int amount) {
+        if (this.closed || !this.isAlive() || amount <= 0) {
+            return false;
+        }
+        long merged = (long) this.exp + amount;
+        if (merged > Integer.MAX_VALUE) {
+            return false;
+        }
+        this.setExp((int) merged);
+        return true;
     }
 
     /**
