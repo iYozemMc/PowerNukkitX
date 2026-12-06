@@ -512,6 +512,7 @@ public class Level implements Metadatable, LiquidUpdateAccess {
     private GameplaySettings gameplaySettings;
     private static final int MAX_XP_ORBS_SPAWNS_PER_TICK = 32;
     private static final double XP_ORB_DROP_MERGE_RADIUS = 1.0;
+    private static final double XP_ORB_CAPPED_MERGE_RADIUS = 8.0;
     private int xpOrbSpawnTick = -1;
     private int xpOrbSpawnsThisTick;
     /** Chunk hashes covered by ticking areas of this level; rebuilt when the ticking-area version changes. */
@@ -4926,23 +4927,21 @@ public class Level implements Metadatable, LiquidUpdateAccess {
     }
 
     public List<EntityXpOrb> dropExpOrbAndGetEntities(Vector3 source, int exp, Vector3 motion, int delay) {
-        if (!gameplaySettings.enableXpOrbs()) {
+        if (!gameplaySettings.enableXpOrbs() || exp <= 0) {
             return Collections.emptyList();
-        }
-        if (exp <= 0) {
-            return Collections.emptyList();
-        }
-        EntityXpOrb nearby = this.findMergeableXpOrb(source);
-        if (nearby != null && nearby.tryMerge(exp)) {
-            return List.of(nearby);
         }
         int tick = this.getTick();
         if (tick != this.xpOrbSpawnTick) {
             this.xpOrbSpawnTick = tick;
             this.xpOrbSpawnsThisTick = 0;
         }
+        boolean capped = this.xpOrbSpawnsThisTick >= MAX_XP_ORBS_SPAWNS_PER_TICK;
+        EntityXpOrb nearby = this.findMergeableXpOrb(source, capped ? XP_ORB_CAPPED_MERGE_RADIUS : XP_ORB_DROP_MERGE_RADIUS);
+        if (nearby != null && nearby.tryMerge(exp, 0)) {
+            return List.of(nearby);
+        }
         Random rand = ThreadLocalRandom.current();
-        List<Integer> drops = this.xpOrbSpawnsThisTick >= MAX_XP_ORBS_SPAWNS_PER_TICK ? List.of(exp) : EntityXpOrb.splitIntoOrbSizes(exp);
+        List<Integer> drops = capped ? List.of(exp) : EntityXpOrb.splitIntoOrbSizes(exp);
         List<EntityXpOrb> entities = new ArrayList<>(drops.size());
         for (int split : drops) {
             CompoundTag nbt = Entity.getDefaultNBT(source, motion == null ? new Vector3(
@@ -4964,8 +4963,8 @@ public class Level implements Metadatable, LiquidUpdateAccess {
         return entities;
     }
 
-    private EntityXpOrb findMergeableXpOrb(Vector3 source) {
-        AxisAlignedBB bb = new SimpleAxisAlignedBB(source.x - XP_ORB_DROP_MERGE_RADIUS, source.y - XP_ORB_DROP_MERGE_RADIUS, source.z - XP_ORB_DROP_MERGE_RADIUS, source.x + XP_ORB_DROP_MERGE_RADIUS, source.y + XP_ORB_DROP_MERGE_RADIUS, source.z + XP_ORB_DROP_MERGE_RADIUS);
+    private EntityXpOrb findMergeableXpOrb(Vector3 source, double radius) {
+        AxisAlignedBB bb = new SimpleAxisAlignedBB(source.x - radius, source.y - radius, source.z - radius, source.x + radius, source.y + radius, source.z + radius);
         EntityXpOrb closest = null;
         double closestDistance = Double.MAX_VALUE;
         for (Entity entity : this.getNearbyEntitiesSafe(bb)) {

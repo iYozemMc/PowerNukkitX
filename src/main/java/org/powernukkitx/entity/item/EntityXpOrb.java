@@ -8,6 +8,7 @@ import org.powernukkitx.event.entity.EntityDamageEvent.DamageCause;
 import org.powernukkitx.level.format.IChunk;
 import org.powernukkitx.nbt.tag.CompoundTag;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import org.cloudburstmc.protocol.bedrock.data.actor.ActorDataMap;
 import org.cloudburstmc.protocol.bedrock.data.actor.ActorDataTypes;
 import org.jetbrains.annotations.NotNull;
 
@@ -36,6 +37,7 @@ public class EntityXpOrb extends Entity {
 
     public Player closestPlayer = null;
     private int exp;
+    private boolean expDirty;
 
     public EntityXpOrb(IChunk chunk, CompoundTag nbt) {
         super(chunk, nbt);
@@ -154,14 +156,20 @@ public class EntityXpOrb extends Entity {
         }
         this.lastUpdate = currentTick;
 
+        if (this.expDirty) {
+            this.expDirty = false;
+            ActorDataMap map = new ActorDataMap();
+            map.put(ActorDataTypes.VALUE, this.exp);
+            this.sendData(this.hasSpawned.values().toArray(Player.EMPTY_ARRAY), map);
+        }
+
         boolean hasUpdate = entityBaseTick(tickDiff);
         if (this.isAlive()) {
 
             if (this.age % VANILLA_MERGE_INTERVAL == 0) {
                 for (Entity entity : this.level.getNearbyEntitiesSafe(this.getBoundingBox().grow(0.5, 0.5, 0.5), this)) {
                     if (!(entity instanceof EntityXpOrb orb) || orb.closed || !orb.isAlive()) continue;
-                    if (!this.tryMerge(orb.exp)) continue;
-                    this.age = Math.min(this.age, orb.age);
+                    if (!this.tryMerge(orb.exp, orb.age)) continue;
                     orb.close();
                 }
             }
@@ -257,7 +265,7 @@ public class EntityXpOrb extends Entity {
         return false;
     }
 
-    public boolean tryMerge(int amount) {
+    public boolean tryMerge(int amount, int otherAge) {
         if (this.closed || !this.isAlive() || amount <= 0) {
             return false;
         }
@@ -265,7 +273,11 @@ public class EntityXpOrb extends Entity {
         if (merged > Integer.MAX_VALUE) {
             return false;
         }
-        this.setExp((int) merged);
+        this.exp = (int) merged;
+        this.setDataProperty(ActorDataTypes.VALUE, this.exp, false);
+        this.age = Math.min(this.age, otherAge);
+        this.expDirty = true;
+        this.scheduleUpdate();
         return true;
     }
 
