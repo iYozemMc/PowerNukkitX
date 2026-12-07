@@ -30,6 +30,7 @@ import org.powernukkitx.event.entity.EntityDamageEvent.DamageCause;
 import org.powernukkitx.event.entity.EntityDeathEvent;
 import org.powernukkitx.inventory.EntityHandItem;
 import org.powernukkitx.inventory.HumanInventory;
+import org.powernukkitx.inventory.Inventory;
 import org.powernukkitx.inventory.InventoryHolder;
 import org.powernukkitx.inventory.InventorySlice;
 import org.powernukkitx.item.Item;
@@ -658,7 +659,16 @@ public abstract class EntityLiving extends Entity implements EntityDamageable {
             weapon = handItem.getItemInHand();
         }
 
-        EntityDeathEvent ev = new EntityDeathEvent(this, this.getDrops(weapon));
+        Item[] drops = this.getDrops();
+        if (!(this instanceof Player) && this instanceof InventoryHolder holder && holder.getInventory() != null) {
+            Inventory inventory = holder.getInventory();
+            for (Player viewer : List.copyOf(inventory.getViewers())) {
+                viewer.removeWindow(inventory);
+            }
+            inventory.clearAll();
+        }
+
+        EntityDeathEvent ev = new EntityDeathEvent(this, drops);
         this.server.getPluginManager().callEvent(ev);
 
         for (Effect effect : List.copyOf(this.getEffects().values())) {
