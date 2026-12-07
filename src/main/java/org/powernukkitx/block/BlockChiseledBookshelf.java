@@ -111,7 +111,7 @@ public class BlockChiseledBookshelf extends BlockBookshelf implements BlockEntit
                     if (blockEntity.hasBook(index)) {
                         Item book = blockEntity.removeBook(index);
                         for (Item leftOver : player.getInventory().addItem(book)) {
-                            player.dropItem(leftOver)
+                            player.dropItem(leftOver);
                         }
                     } else if (item instanceof ItemBook || item instanceof ItemEnchantedBook || item instanceof ItemBookWritable) {
                         Item itemClone = item.clone();
