@@ -418,10 +418,11 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
         if (!ingredient.isNull() && !template.isNull()) {
             Optional<TrimPattern> find1 = Registries.TRIM.getPattern(template.getId());
             Optional<TrimMaterial> find2 = Registries.TRIM.getMaterial(ingredient.getId());
-            if (equipment.isNull() || find1.isEmpty() || find2.isEmpty()) {
+            if (equipment.isNull() || find1.isEmpty() || find2.isEmpty() || !equipment.hasTag("minecraft:trimmable_armors")) {
                 return context.error();
             }
             Item result = ArmorTrim.of(find1.get(), find2.get()).applyTo(equipment);
+            result.setCount(1);
             player.getCreativeOutputInventory().setItem(result);
             smithingInventory.decreaseCount(0, 1);
             smithingInventory.decreaseCount(1, 1);
