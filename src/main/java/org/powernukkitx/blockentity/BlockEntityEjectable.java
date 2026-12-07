@@ -1,5 +1,6 @@
 package org.powernukkitx.blockentity;
 
+import org.powernukkitx.Player;
 import org.powernukkitx.block.BlockAir;
 import org.powernukkitx.inventory.EjectableInventory;
 import org.powernukkitx.item.Item;
@@ -9,6 +10,8 @@ import org.powernukkitx.nbt.tag.CompoundTag;
 import org.powernukkitx.nbt.tag.ListTag;
 import org.powernukkitx.nbt.tag.Tag;
 import org.powernukkitx.utils.ItemHelper;
+
+import java.util.HashSet;
 
 public abstract class BlockEntityEjectable extends BlockEntitySpawnable implements BlockEntityInventoryHolder {
 
@@ -126,9 +129,20 @@ public abstract class BlockEntityEjectable extends BlockEntitySpawnable implemen
     }
 
     @Override
+    public void close() {
+        if (!closed) {
+            for (Player player : new HashSet<>(this.getInventory().getViewers())) {
+                player.removeWindow(this.getInventory());
+            }
+            super.close();
+        }
+    }
+
+    @Override
     public void onBreak(boolean isSilkTouch) {
         for (Item content : inventory.getContents().values()) {
             level.dropItem(this, content);
         }
+        this.inventory.clearAll();
     }
 }
