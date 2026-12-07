@@ -56,7 +56,7 @@ public class TransferCommand extends VanillaCommand {
                     log.addError("commands.transferserver.invalid.port").output();
                     return 0;
                 }
-                player.transfer(new InetSocketAddress(ip, port));
+                player.transfer(InetSocketAddress.createUnresolved(ip, port));
                 log.addSuccess("%commands.transferserver.successful (" + ip + ":" + port + ")").output(true);
                 return 1;
             }
@@ -78,7 +78,7 @@ public class TransferCommand extends VanillaCommand {
                 }
                 int success = 0;
                 for (Player target : targets) {
-                    target.transfer(new InetSocketAddress(ip, port));
+                    target.transfer(InetSocketAddress.createUnresolved(ip, port));
                     success++;
                 }
                 log.addSuccess("%commands.transferserver.successful: " + targets.stream()
