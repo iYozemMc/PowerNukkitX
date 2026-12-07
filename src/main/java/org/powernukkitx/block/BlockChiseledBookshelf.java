@@ -17,6 +17,8 @@ import org.powernukkitx.utils.Faceable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
+
 import static org.powernukkitx.block.property.CommonBlockProperties.BOOKS_STORED;
 
 
@@ -45,7 +47,10 @@ public class BlockChiseledBookshelf extends BlockBookshelf implements BlockEntit
     public Item[] getDrops(Item item) {
         BlockEntityChiseledBookshelf blockEntity = this.getBlockEntity();
         if (blockEntity != null) {
-            return blockEntity.getItems();
+            return Arrays.stream(blockEntity.getItems())
+                .filter(book -> book != null && !book.isNull())
+                .map(Item::clone)
+                .toArray(Item[]::new);
         }
         return Item.EMPTY_ARRAY;
     }
@@ -105,7 +110,9 @@ public class BlockChiseledBookshelf extends BlockBookshelf implements BlockEntit
                 if (blockEntity != null) {
                     if (blockEntity.hasBook(index)) {
                         Item book = blockEntity.removeBook(index);
-                        player.getInventory().addItem(book);
+                        for (Item leftOver : player.getInventory().addItem(book)) {
+                            player.dropItem(leftOver)
+                        }
                     } else if (item instanceof ItemBook || item instanceof ItemEnchantedBook || item instanceof ItemBookWritable) {
                         Item itemClone = item.clone();
                         if (!player.isCreative()) {
