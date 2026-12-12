@@ -1547,12 +1547,8 @@ public class Level implements Metadatable, LiquidUpdateAccess {
     }
 
     public ChunkLoader[] getChunkLoaders(int chunkX, int chunkZ) {
-        long index = Level.chunkHash(chunkX, chunkZ);
-        if (this.chunkLoaders.containsKey(index)) {
-            return this.chunkLoaders.get(index).values().toArray(ChunkLoader.EMPTY_ARRAY);
-        } else {
-            return ChunkLoader.EMPTY_ARRAY;
-        }
+        Map<Integer, ChunkLoader> loaders = this.chunkLoaders.get(Level.chunkHash(chunkX, chunkZ));
+        return loaders == null ? ChunkLoader.EMPTY_ARRAY : loaders.values().toArray(ChunkLoader.EMPTY_ARRAY);
     }
 
     public void addChunkPacket(int chunkX, int chunkZ, BedrockPacket packet) {
