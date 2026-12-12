@@ -471,7 +471,9 @@ public class ServerScheduler {
             }
         }
         this.currentTick = currentTick;
-        AsyncTask.collectTask();
+        if (this.ownsAsyncPool) {
+            AsyncTask.collectTask();
+        }
     }
 
     private void runTasks(int currentTick) {
