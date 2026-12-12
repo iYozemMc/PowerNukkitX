@@ -302,10 +302,14 @@ public class EntityItem extends Entity {
                             continue;
                         }
 
+                        entity.close();
+                        if (!entity.isClosed()) {
+                            continue;
+                        }
+
                         this.pickupDelay = Math.max(this.pickupDelay, entity.pickupDelay);
                         this.age = Math.min(this.age, entity.age);
 
-                        entity.close();
                         this.getItem().setCount(newAmount);
 
                         final ActorEventPacket packet = new ActorEventPacket();

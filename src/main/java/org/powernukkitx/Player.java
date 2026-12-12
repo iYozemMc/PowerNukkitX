@@ -6889,13 +6889,16 @@ public class Player extends EntityHuman implements CommandSender, ChunkLoader, I
                     pk.setItemRuntimeID(entity.runtimeId());
                     Server.broadcastPacket(entity.getViewers().values(), pk);
                     this.sendPacket(pk);
-
-                    if (!this.isCreative()) {
-                        inventory.addItem(item.clone());
-                    }
                 }
 
                 entity.close();
+                if (!entity.isClosed()) {
+                    entity.respawnToAll();
+                    return false;
+                }
+                if (returnItem && !this.isCreative()) {
+                    inventory.addItem(item.clone());
+                }
                 return true;
             } else if (entity instanceof EntityThrownTrident) {
                 // Check Trident is returning to shooter
@@ -6936,6 +6939,12 @@ public class Player extends EntityHuman implements CommandSender, ChunkLoader, I
                 Server.broadcastPacket(entity.getViewers().values(), pk);
                 this.sendPacket(pk);
 
+                entity.close();
+                if (!entity.isClosed()) {
+                    entity.respawnToAll();
+                    return false;
+                }
+
                 if (!((EntityThrownTrident) entity).isCreative()) {
                     if (inventory.getItem(((EntityThrownTrident) entity).getFavoredSlot()).isNull()) {
                         inventory.setItem(((EntityThrownTrident) entity).getFavoredSlot(), item.clone());
@@ -6943,7 +6952,6 @@ public class Player extends EntityHuman implements CommandSender, ChunkLoader, I
                         inventory.addItem(item.clone());
                     }
                 }
-                entity.close();
                 return true;
             } else if (entity instanceof EntityItem entityItem) {
                 if (entityItem.getPickupDelay() <= 0 && !entityItem.isDisplayOnly()) {
@@ -6970,8 +6978,12 @@ public class Player extends EntityHuman implements CommandSender, ChunkLoader, I
                         Server.broadcastPacket(entity.getViewers().values(), pk);
                         this.sendPacket(pk);
 
-                        this.inventory.addItem(item.clone());
                         entity.close();
+                        if (!entity.isClosed()) {
+                            entity.respawnToAll();
+                            return false;
+                        }
+                        this.inventory.addItem(item.clone());
                         return true;
                     }
                 }

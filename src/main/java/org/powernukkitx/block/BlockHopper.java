@@ -77,7 +77,7 @@ public class BlockHopper extends BlockTransparent implements RedstoneComponent, 
         return "Hopper Block";
     }
 
-    
+
     @Override
     public boolean place(@NotNull Item item, @NotNull Block block, @NotNull Block target, @NotNull BlockFace face, double fx, double fy, double fz, @Nullable Player player) {
         BlockFace facing = face.getOpposite();
@@ -160,7 +160,7 @@ public class BlockHopper extends BlockTransparent implements RedstoneComponent, 
         return 0;
     }
 
-    
+
     @Override
     public void setBlockFace(BlockFace face) {
         setPropertyValue(CommonBlockProperties.FACING_DIRECTION, face.getIndex());
@@ -267,6 +267,10 @@ public class BlockHopper extends BlockTransparent implements RedstoneComponent, 
 
                 if (items.length == 0) {
                     itemEntity.close();
+                    if (!itemEntity.isClosed()) {
+                        hopperInv.removeItem(item);
+                        continue;
+                    }
                     pickedUpItem = true;
                     continue;
                 }
