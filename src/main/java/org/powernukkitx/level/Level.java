@@ -7588,9 +7588,10 @@ public class Level implements Metadatable, LiquidUpdateAccess {
 
                 if (!chunksToSave.isEmpty() && getAutoSave()) {
                     for (IChunk c : chunksToSave) {
-                        if (!c.hasChanged()) {
+                        if (!c.hasChanged() && c.getBlockEntities().isEmpty() && !hasPersistentEntities(c)) {
                             continue;
                         }
+                        c.setChanged();
                         for (BlockEntity be : c.getBlockEntities().values()) {
                             if (!be.closed) {
                                 be.saveNBT();
@@ -7623,6 +7624,15 @@ public class Level implements Metadatable, LiquidUpdateAccess {
         }
 
         return unloaded;
+    }
+
+    private static boolean hasPersistentEntities(IChunk chunk) {
+        for (Entity entity : chunk.getEntities().values()) {
+            if (!(entity instanceof Player)){
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
