@@ -1678,7 +1678,7 @@ public class Chunk implements IChunk {
             if (entity instanceof Player) {
                 continue;
             }
-            entity.close();
+            entity.closeForChunkUnload();
         }
 
         for (BlockEntity blockEntity : new ArrayList<>(this.getBlockEntities().values())) {

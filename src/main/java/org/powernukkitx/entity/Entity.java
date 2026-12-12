@@ -6448,6 +6448,15 @@ public abstract class Entity extends Location implements Metadatable, EntityID {
         close(true);
     }
 
+    @ApiStatus.Internal
+    public void closeForChunkUnload() {
+        if (this.closed) {
+            return;
+        }
+        this.server.getPluginManager().callEvent(new EntityDespawnEvent(this));
+        this.close(false);
+    }
+
     private void close(boolean despawn) {
         if (!this.closed) {
             this.closed = true;
