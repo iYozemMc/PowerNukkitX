@@ -8,10 +8,20 @@ import org.powernukkitx.Player;
 import org.powernukkitx.inventory.InputInventory;
 import org.powernukkitx.inventory.Inventory;
 import org.powernukkitx.item.Item;
+import org.powernukkitx.item.ItemID;
 import org.powernukkitx.item.enchantment.Enchantment;
+import org.powernukkitx.nbt.tag.CompoundTag;
+import org.powernukkitx.nbt.tag.ListTag;
+import org.powernukkitx.nbt.tag.NumberTag;
+import org.powernukkitx.nbt.tag.Tag;
 import org.powernukkitx.recipe.Recipe;
 import org.powernukkitx.recipe.RecipeType;
 
+import java.util.List;
+import java.util.Set;
+
+import static org.powernukkitx.inventory.request.CraftRecipeActionProcessor.MULTI_CRAFTS_KEY;
+import static org.powernukkitx.inventory.request.CraftRecipeActionProcessor.MULTI_INPUT_KEY;
 import static org.powernukkitx.inventory.request.CraftRecipeActionProcessor.MULTI_RESULT_KEY;
 import static org.powernukkitx.inventory.request.CraftRecipeActionProcessor.RECIPE_DATA_KEY;
 
@@ -23,6 +33,10 @@ import static org.powernukkitx.inventory.request.CraftRecipeActionProcessor.RECI
 @Slf4j
 public class CraftResultDeprecatedActionProcessor implements ItemStackRequestActionProcessor<CraftResultsDeprecatedAction> {
     public static final String NO_RESPONSE_DESTROY_KEY = "noResponseForDestroyAction";
+    private static final Set<String> MUTABLE_TAGS = Set.of("generation", "customColor", "map_scale", "map_uuid", "map_is_scaling", "map_name_index");
+    private static final Set<String> ROCKET_TAGS = Set.of("Fireworks");
+    private static final Set<String> FIREWORKS_TAGS = Set.of("Flight", "Explosions");
+    private static final Set<String> STAR_TAGS = Set.of("FireworksItem", "customColor");
 
     @Override
     public ItemStackRequestActionType getType() {
@@ -44,7 +58,10 @@ public class CraftResultDeprecatedActionProcessor implements ItemStackRequestAct
                     log.warn("Invalid multi recipe result {}!", resultItem);
                     return context.error();
                 }
-                if (!validateResultAgainstInput(player, resultItem)) {
+                List<Item> inputs = context.get(MULTI_INPUT_KEY);
+                Integer crafts = context.get(MULTI_CRAFTS_KEY);
+                if (inputs == null || crafts == null || !isResultBackedByInput(inputs, crafts, resultItem)) {
+                    log.warn("Multi recipe result {} is not backed by the crafting input!", resultItem);
                     return context.error();
                 }
             }
@@ -62,50 +79,93 @@ public class CraftResultDeprecatedActionProcessor implements ItemStackRequestAct
         return null;
     }
 
-    protected boolean validateResultAgainstInput(Player player, Item resultItem) {
-        if (resultItem.getId().equals(Item.FIREWORK_ROCKET) || resultItem.getId().equals(Item.FIREWORK_STAR) || resultItem.getId().equals(Item.SHIELD)) {
-            return true;
+    static boolean isResultBackedByInput(List<Item> inputs, int crafts, Item result) {
+        if (crafts < 1 || inputs.isEmpty() || result.hasEnchantments()) {
+            return false;
         }
-        Inventory inventory = player.getTopWindow().orElseGet(player::getCraftingGrid);
-        InputInventory craft;
-        if (inventory instanceof InputInventory input) {
-            craft = input;
-        } else {
-            craft = player.getCraftingGrid();
+        String id = result.getId();
+        if (id.equals(ItemID.SHIELD)) {
+            return false;
         }
-        int matchingInputCount = 0;
-        int totalInputCount = 0;
-        for (Item ingredient : craft.getInput().getFlatItems()) {
-            if (ingredient.isNull()) continue;
-            totalInputCount += ingredient.getCount();
-            if (ingredient.getId().equals(resultItem.getId())) {
-                matchingInputCount += ingredient.getCount();
+        if (id.equals(ItemID.FIREWORK_ROCKET)) {
+            return isValidFireworkRocket(inputs, crafts, result);
+        }
+        if (id.equals(ItemID.FIREWORK_STAR)) {
+            return isValidFireworkStar(inputs, crafts, result);
+        }
+        if (result.getCount() > crafts * inputs.size()) {
+            return false;
+        }
+        CompoundTag resultTag = stripMutableTags(result.getNbt());
+        for (Item ingredient : inputs) {
+            if (ingredient.getId().equals(id) && resultTag.equals(stripMutableTags(ingredient.getNbt()))) {
+                return true;
             }
         }
-        if (matchingInputCount == 0) {
-            log.warn("Multi recipe result {} does not match any crafting input!", resultItem);
-            return false;
-        }
-        if (resultItem.getCount() > totalInputCount) {
-            log.warn("Multi recipe result count {} exceeds crafting input count {}!", resultItem.getCount(), totalInputCount);
-            return false;
-        }
-        if (resultItem.hasEnchantments()) {
-            for (Enchantment ench : resultItem.getEnchantments()) {
-                boolean backedByInput = false;
-                for (Item ingredient : craft.getInput().getFlatItems()) {
-                    if (ingredient.isNull() || !ingredient.getId().equals(resultItem.getId())) continue;
-                    if (ingredient.getEnchantmentLevel(ench.getId()) >= ench.getLevel()) {
-                        backedByInput = true;
-                        break;
-                    }
-                }
-                if (!backedByInput) {
-                    log.warn("Multi recipe result {} carries enchantment {} lvl {} not present on any crafting input!", resultItem, ench.getId(), ench.getLevel());
+        return false;
+    }
+
+    private static boolean isValidFireworkRocket(List<Item> inputs, int crafts, Item result) {
+        int paper = 0;
+        int gunpowder = 0;
+        int stars = 0;
+        for (Item ingredient : inputs) {
+            switch (ingredient.getId()) {
+                case ItemID.PAPER -> paper++;
+                case ItemID.GUNPOWDER -> gunpowder++;
+                case ItemID.FIREWORK_STAR -> stars++;
+                default -> {
                     return false;
                 }
             }
         }
-        return true;
+
+        if (paper != 1 || gunpowder < 1 || gunpowder > 3 || result.getCount() > 3 * crafts) {
+            return false;
+        }
+        CompoundTag tag = result.getNbt();
+        if (tag == null) {
+            return true;
+        }
+        if (!ROCKET_TAGS.containsAll(tag.getTags().keySet())) {
+            return false;
+        }
+        Tag fireworksTag = tag.getTags().get("Fireworks");
+        if (fireworksTag == null) {
+            return true;
+        }
+        if (!(fireworksTag instanceof CompoundTag fireworks) || !FIREWORKS_TAGS.containsAll(fireworks.getTags().keySet())) {
+            return false;
+        }
+        Tag flightTag = fireworks.getTags().get("Flight");
+        int flight = flightTag == null ? 0 : flightTag instanceof NumberTag<?> number ? number.getData().intValue() : -1;
+        Tag explosionsTag = fireworks.getTags().get("Explosions");
+        int explosions = explosionsTag == null ? 0 : explosionsTag instanceof ListTag<?> list ? list.size() : Integer.MAX_VALUE;
+        return flight >= 0 && flight <= gunpowder && explosions <= stars;
+    }
+
+    private static boolean isValidFireworkStar(List<Item> inputs, int crafts, Item result) {
+        int gunpowder = 0;
+        int stars = 0;
+        for (Item ingredient : inputs) {
+            if (ingredient.getId().equals(ItemID.GUNPOWDER)) {
+                gunpowder++;
+            } else if (ingredient.getId().equals(ItemID.FIREWORK_STAR)) {
+                stars++;
+            }
+        }
+        if (gunpowder + stars != 1 || result.getCount() > crafts) {
+            return false;
+        }
+        CompoundTag tag = result.getNbt();
+        return tag == null || STAR_TAGS.containsAll(tag.getTags().keySet());
+    }
+
+    private static CompoundTag stripMutableTags(CompoundTag tag) {
+        CompoundTag copy = tag == null ? new CompoundTag() : tag.copy();
+        for (String key : MUTABLE_TAGS) {
+            copy.remove(key);
+        }
+        return copy;
     }
 }

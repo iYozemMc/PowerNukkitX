@@ -61,6 +61,8 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
     @Deprecated
     public static final String GRID_CONSUMED_KEY = "grid_consumed";
     static final String MULTI_RESULT_KEY = "multi_result";
+    static final String MULTI_INPUT_KEY = "multi_input";
+    static final String MULTI_CRAFTS_KEY = "multi_crafts";
     static final UUID REPAIR_ITEM_RECIPE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     private Item computeMultiRecipeResult(Item[][] data) {
@@ -273,6 +275,10 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
             craft = player.getCraftingGrid();
         }
         int numberOfRequestedCrafts = action.getNumberOfRequestedCrafts();
+        if (numberOfRequestedCrafts < 1) {
+            log.debug("Rejecting craft request with {} requested crafts", numberOfRequestedCrafts);
+            return context.error();
+        }
         Recipe recipe = Registries.RECIPE.getRecipeByNetworkId(action.getRecipeNetId().getRawId());
         if (recipe == null) {
             log.debug("Rejecting craft request for unknown recipe network id {} (recipe registry {})",
@@ -301,6 +307,12 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
             return context.error();
         } else {
             Inventory craftInventory = (Inventory) craft;
+            List<Item> inputSnapshot = new ArrayList<>();
+            for (Item ingredient : items) {
+                if (ingredient != null && !ingredient.isNull()) {
+                    inputSnapshot.add(ingredient.clone());
+                }
+            }
             Item multiResult = null;
             if (recipe instanceof MultiRecipe multiRecipe && recipe.getResults().isEmpty()) {
                 if (REPAIR_ITEM_RECIPE_ID.equals(multiRecipe.getId())) {
@@ -332,6 +344,9 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
                 context.put(RECIPE_DATA_KEY, recipe);
                 if (multiResult != null && !multiResult.isNull()) {
                     context.put(MULTI_RESULT_KEY, multiResult);
+                } else {
+                    context.put(MULTI_INPUT_KEY, inputSnapshot);
+                    context.put(MULTI_CRAFTS_KEY, numberOfRequestedCrafts);
                 }
             } else if (recipe.getResults().size() == 1) {
                 // If the recipe has a single output item, the client will not send a CreateAction; in this case, we will output the item directly to CREATED_OUTPUT in CraftRecipeAction
@@ -544,12 +559,14 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
     }
 
     private boolean consumeDefaultRecipe(Inventory craftInventory, int numberOfRequestedCrafts) {
+        boolean hasIngredient = false;
         for (int slot = 0; slot < craftInventory.getSize(); slot++) {
             Item ingredient = craftInventory.getItem(slot);
 
             if (ingredient.isNull()) {
                 continue;
             }
+            hasIngredient = true;
 
             if (ingredient.getCount() < numberOfRequestedCrafts) {
                 log.debug(
@@ -560,6 +577,10 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
                 );
                 return false;
             }
+        }
+
+        if (!hasIngredient) {
+            return false;
         }
 
         for (int slot = 0; slot < craftInventory.getSize(); slot++) {
