@@ -801,6 +801,7 @@ public abstract class Block extends Position implements Metadatable, AxisAligned
         return switch (toolTier) {
             case ItemTool.TIER_WOODEN -> 2.0;
             case ItemTool.TIER_STONE -> 4.0;
+            case ItemTool.TIER_COPPER -> 5.0;
             case ItemTool.TIER_IRON -> 6.0;
             case ItemTool.TIER_DIAMOND -> 8.0;
             case ItemTool.TIER_NETHERITE -> 9.0;
