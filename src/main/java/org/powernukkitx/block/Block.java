@@ -1300,8 +1300,7 @@ public abstract class Block extends Position implements Metadatable, AxisAligned
     }
 
     public String getSaveId() {
-        String name = getClass().getName();
-        return name.substring(16);
+        return getClass().getSimpleName();
     }
 
     @Override
