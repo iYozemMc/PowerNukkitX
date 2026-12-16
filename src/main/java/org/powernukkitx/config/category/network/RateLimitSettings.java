@@ -26,4 +26,8 @@ public class RateLimitSettings extends OkaeriConfig {
     int maxMovementPacketsPerSecondPerPlayer = 40;
     @Comment("pnx.settings.network.ratelimit.maxworldinteractionperplayer")
     int maxWorldInteractionPacketsPerSecondPerPlayer = 30;
+    @Comment("pnx.settings.network.ratelimit.maxblockactionsperplayer")
+    int maxBlockActionsPerSecondPerPlayer = 200;
+    @Comment("pnx.settings.network.ratelimit.maxinventorytransactionsperplayer")
+    int maxInventoryTransactionsPerSecondPerPlayer = 100;
 }

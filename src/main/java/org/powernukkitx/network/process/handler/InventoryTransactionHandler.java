@@ -71,6 +71,10 @@ public class InventoryTransactionHandler implements PacketHandler<InventoryTrans
             return;
         }
 
+        if (!playerHandle.packetRateLimiter.tryInventoryTransaction()) {
+            return;
+        }
+
         if (!player.isAlive()) {
             // The client may have placed a block before it learned it died, so undo its prediction
             if (transaction instanceof ItemUseInventoryTransaction itemUse && itemUse.getActionType() == ItemUseActionType.PLACE) {

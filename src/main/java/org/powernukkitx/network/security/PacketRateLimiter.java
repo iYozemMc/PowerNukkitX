@@ -17,6 +17,8 @@ public final class PacketRateLimiter {
     private final RateLimiter formResponse;
     private final RateLimiter movement;
     private final RateLimiter worldInteraction;
+    private final RateLimiter blockAction;
+    private final RateLimiter inventoryTransaction;
 
     public PacketRateLimiter(RateLimitSettings settings) {
         this.command = create(settings.maxCommandsPerSecondPerPlayer());
@@ -24,6 +26,8 @@ public final class PacketRateLimiter {
         this.formResponse = create(settings.maxFormResponsesPerSecondPerPlayer());
         this.movement = create(settings.maxMovementPacketsPerSecondPerPlayer());
         this.worldInteraction = create(settings.maxWorldInteractionPacketsPerSecondPerPlayer());
+        this.blockAction = create(settings.maxBlockActionsPerSecondPerPlayer());
+        this.inventoryTransaction = create(settings.maxInventoryTransactionsPerSecondPerPlayer());
     }
 
     /**
@@ -59,5 +63,15 @@ public final class PacketRateLimiter {
 
     public boolean tryWorldInteraction() {
         return worldInteraction.tryAcquire();
+    }
+
+    /** @return true if the movement packet should be processed, false if it should be dropped. */
+    public boolean tryBlockAction() {
+        return blockAction.tryAcquire();
+    }
+
+    /** @return true if the movement packet should be processed, false if it should be dropped. */
+    public boolean tryInventoryTransaction() {
+        return inventoryTransaction.tryAcquire();
     }
 }

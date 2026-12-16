@@ -186,6 +186,10 @@ public class PlayerAuthInputHandler implements PacketHandler<PlayerAuthInputPack
             ride.getRideJumping().set(player.getLevel().getTick());
         }
 
+        if (!holder.getPlayerHandle().packetRateLimiter.tryMovement()) {
+            return;
+        }
+
         Vector3 clientPosition = Vector3.fromNetwork(packet.getPosition()).subtract(0, player.getBaseOffset(), 0);
         float yaw = packet.getPlayerRotation().getY() % 360;
         float pitch = packet.getPlayerRotation().getX() % 360;
@@ -227,8 +231,11 @@ public class PlayerAuthInputHandler implements PacketHandler<PlayerAuthInputPack
     private static void handleBlockActionsAndItemStackRequest(PlayerAuthInputPacket packet, PlayerSessionHolder holder, Server server, Player player) {
         // the override toggle ensures that an external source implements server authoritative block breaking, defaults to false
         if (!packet.getPlayerBlockActions().isEmpty() && !server.getSettings().miscSettings().overrideServerAuthBlockBreaking()) {
-            final PlayerHandle playerHandle = new PlayerHandle(player);
+            final PlayerHandle playerHandle = holder.getPlayerHandle();
             for (PlayerBlockActionData action : packet.getPlayerBlockActions()) {
+                if (!playerHandle.packetRateLimiter.tryBlockAction()) {
+                    break;
+                }
                 //hack Since version 1.19.70, the Creative Mode Sword client no longer sends PREDITIC_DESTROY_BLOCK, but still sends START_DESTROY_BLOCK, filtering out
                 if (player.getInventory().getItemInMainHand().isSword() && player.isCreative() && action.getPlayerActionType() == PlayerActionType.START_DESTROY_BLOCK) {
                     // fire only sends START_DESTROY_BLOCK, so extinguish it before filtering the action out
