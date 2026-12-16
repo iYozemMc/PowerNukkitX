@@ -154,6 +154,9 @@ public class LoginHandler implements PacketHandler<LoginPacket> {
             failLogin(holder, server, DisconnectFailReason.UNKNOWN, event.getKickMessage());
             return;
         }
+        if (chain.signed()) {
+            holder.claimIdentity(server, identityClaims.extraData.xuid);
+        }
         if (!holder.tryReservePlayerSlot(server)) {
             failLogin(holder, server, DisconnectFailReason.SERVER_FULL, null);
             return;

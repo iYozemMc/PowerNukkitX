@@ -67,6 +67,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.concurrent.CompletableFuture;
@@ -117,6 +118,8 @@ public class PlayerSessionHolder {
     private volatile boolean disconnected = false;
     @Getter(AccessLevel.NONE)
     private final AtomicBoolean loginAdmitted = new AtomicBoolean();
+    @Getter(AccessLevel.NONE)
+    private final AtomicReference<String> claimedIdentity = new AtomicReference<>();
     @Getter(AccessLevel.NONE)
     private final AtomicBoolean playerSlotReserved = new AtomicBoolean();
     @Getter(AccessLevel.NONE)
@@ -233,6 +236,25 @@ public class PlayerSessionHolder {
     public void releasePlayerSlot(Server server) {
         if (this.playerSlotReserved.compareAndSet(true, false)) {
             server.getLoginService().releasePlayerSlot();
+        }
+    }
+
+    public void claimIdentity(Server server, @Nullable String xuid) {
+        if (xuid == null || xuid.isEmpty() || !this.claimedIdentity.compareAndSet(null, xuid)) {
+            return;
+        }
+        final PlayerSessionHolder previous = server.getLoginService().claimIdentity(xuid, this);
+        this.session.getPeer().getChannel().closeFuture().addListener(_ -> this.releaseIdentity(server));
+        if (previous != null && previous != this) {
+            previous.releasePlayerSlot(server);
+            previous.getSession().close("disconnectionScreen.loggedinOtherLocation");
+        }
+    }
+
+    public void releaseIdentity(Server server) {
+        final String xuid = this.claimedIdentity.getAndSet(null);
+        if (xuid != null) {
+            server.getLoginService().releaseIdentity(xuid, this);
         }
     }
 
@@ -680,6 +702,7 @@ public class PlayerSessionHolder {
 
         server.addOnlinePlayer(this.player);
         this.releasePlayerSlot(server);
+        this.releaseIdentity(server);
         server.onPlayerCompleteLoginSequence(this.player);
 
         this.runInOutboundOrder(() -> {

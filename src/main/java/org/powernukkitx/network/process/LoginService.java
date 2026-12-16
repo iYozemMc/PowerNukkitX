@@ -48,6 +48,7 @@ public final class LoginService {
     private final ConcurrentHashMap<InetAddress, Integer> pendingLoginsByAddress = new ConcurrentHashMap<>();
     private final int maxPendingLoginsPerAddress;
     private final AtomicInteger reservedPlayerSlots = new AtomicInteger();
+    private final ConcurrentHashMap<String, PlayerSessionHolder> joiningIdentities = new ConcurrentHashMap<>();
     private final ArrayDeque<Waiter> waiting = new ArrayDeque<>();
     private final int maxWaitingLogins;
 
@@ -266,6 +267,14 @@ public final class LoginService {
      */
     public void releasePlayerSlot() {
         this.reservedPlayerSlots.decrementAndGet();
+    }
+
+    public @Nullable PlayerSessionHolder claimIdentity(String xuid, PlayerSessionHolder holder) {
+        return this.joiningIdentities.put(xuid, holder);
+    }
+
+    public void releaseIdentity(String xuid, PlayerSessionHolder holder) {
+        this.joiningIdentities.remove(xuid, holder);
     }
 
     public int getReservedPlayerSlots() {
