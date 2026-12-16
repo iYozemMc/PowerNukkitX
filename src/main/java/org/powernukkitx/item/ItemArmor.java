@@ -48,6 +48,7 @@ abstract public class ItemArmor extends Item {
             case WEARABLE_TIER_DIAMOND -> 10;
             case WEARABLE_TIER_GOLD -> 25;
             case WEARABLE_TIER_IRON -> 9;
+            case WEARABLE_TIER_COPPER -> 8;
             default -> 0;
         };
     }

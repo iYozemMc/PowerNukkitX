@@ -137,6 +137,9 @@ public abstract class ItemTool extends Item {
             case TIER_GOLD -> {
                 return 22;
             }
+            case TIER_COPPER -> {
+                return 13;
+            }
             case TIER_IRON -> {
                 return 14;
             }
