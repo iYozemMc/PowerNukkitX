@@ -40,6 +40,7 @@ import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action
 import org.cloudburstmc.protocol.bedrock.data.inventory.itemstack.request.action.ItemStackRequestActionType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -61,6 +62,8 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
     @Deprecated
     public static final String GRID_CONSUMED_KEY = "grid_consumed";
     static final String MULTI_RESULT_KEY = "multi_result";
+    static final String CREATE_RECIPE_KEY = "create_recipe";
+    static final String REMAINING_CREATES_KEY = "remaining_creates";
     static final UUID REPAIR_ITEM_RECIPE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     private Item computeMultiRecipeResult(Item[][] data) {
@@ -327,6 +330,10 @@ public class CraftRecipeActionProcessor implements ItemStackRequestActionProcess
             }
             context.markServerConsumed(ContainerEnumName.CRAFTING_INPUT_CONTAINER);
             context.put(GRID_CONSUMED_KEY, true);
+            int[] remainingCreates = new int[recipe.getResults().size()];
+            Arrays.fill(remainingCreates, numberOfRequestedCrafts);
+            context.put(CREATE_RECIPE_KEY, recipe);
+            context.put(REMAINING_CREATES_KEY, remainingCreates);
             player.getRecipeBook().unlock(recipe);
             if (recipe instanceof MultiRecipe && recipe.getResults().isEmpty()) {
                 context.put(RECIPE_DATA_KEY, recipe);
