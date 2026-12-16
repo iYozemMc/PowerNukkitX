@@ -297,10 +297,7 @@ public abstract class Block extends Position implements Metadatable, AxisAligned
         return new BlockColor(0xFF, 0xFF, 0xFF, 0xFF);
     }
 
-    private static int toolType0(Item item, Block b) {
-        if (b instanceof BlockLeaves && item.isHoe()) {
-            return ItemTool.TYPE_SHEARS;
-        }
+    private static int toolType0(Item item) {
         if (item.isSword()) return ItemTool.TYPE_SWORD;
         if (item.isShovel()) return ItemTool.TYPE_SHOVEL;
         if (item.isPickaxe()) return ItemTool.TYPE_PICKAXE;
@@ -312,8 +309,8 @@ public abstract class Block extends Position implements Metadatable, AxisAligned
 
     private static boolean correctTool0(int blockToolType, Item item, Block b) {
         String block = b.getId();
-        if (b instanceof BlockLeaves && item.isHoe()) {
-            return (blockToolType == ItemTool.TYPE_SHEARS && item.isHoe());
+        if (b instanceof BlockLeaves) {
+            return item.isHoe() || item.isShears();
         } else if (block.equals(BAMBOO) && item.isSword()) {
             return (blockToolType == ItemTool.TYPE_AXE && item.isSword());
         } else
@@ -747,7 +744,7 @@ public abstract class Block extends Position implements Metadatable, AxisAligned
         if (speed != null) {
             return customToolBreakTimeBonus(customToolType(item), speed);
         }
-        return toolBreakTimeBonus0(toolType0(item, this), item.getTier(), getId());
+        return toolBreakTimeBonus0(toolType0(item), item.getTier(), getId());
     }
 
     private double customToolBreakTimeBonus(int toolType, @Nullable Integer speed) {
@@ -790,9 +787,9 @@ public abstract class Block extends Position implements Metadatable, AxisAligned
             return 1.0;
         }
         if (toolType == ItemTool.TYPE_SHEARS) {
-            if (this instanceof BlockWool || this instanceof BlockLeaves) {
+            if (this instanceof BlockWool) {
                 return 5.0;
-            } else if (blockId.equals(WEB)) {
+            } else if (this instanceof BlockLeaves || blockId.equals(WEB)) {
                 return 15.0;
             }
             return 1.0;
