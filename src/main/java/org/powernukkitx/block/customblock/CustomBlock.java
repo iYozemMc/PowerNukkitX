@@ -75,7 +75,7 @@ public interface CustomBlock {
             var clientBreakTime = comp.getCompound("minecraft:destructible_by_mining").getFloat("value");
             if (player != null) {
                 if (player.getLevel().getTick() - player.getLastInAirTick() < 5) {
-                    clientBreakTime *= 6;
+                    clientBreakTime *= 5;
                 }
             }
             breakTime = Math.min(breakTime, clientBreakTime);
